@@ -1,0 +1,8 @@
+apiVersion: kaptain.org/1.39
+kind: layer-and-layerset-build
+metadata:
+  description: "Cross-compiles a Rust project's binaries for amd64 and arm64 ahead of its Docker build"
+
+spec:
+  layers:
+    - layerset-and-layer-build:[1.7]
