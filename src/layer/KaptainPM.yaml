@@ -1,0 +1,17 @@
+apiVersion: kaptain.org/1.39
+metadata:
+  description: "Rust binaries cross-compiled for amd64 and arm64 by a preDockerPrepare hook, then copied into each platform's Docker build"
+
+spec:
+  main:
+    docker:
+      platform: linux/amd64,linux/arm64
+      dockerfile:
+        subPathLinuxAmd64: src/docker
+        subPathLinuxArm64: src/docker
+    hooks:
+      preDockerPrepare: kaptain-out/rust-musl-cross-build.bash
+
+layer-payload:
+  - source: /rust-musl-cross-build.bash
+    destination: kaptain-out
