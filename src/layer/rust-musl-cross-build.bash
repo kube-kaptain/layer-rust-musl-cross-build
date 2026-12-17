@@ -27,6 +27,12 @@
 #                  named for the project)
 #   builderImage   The image-rust-musl-cross image to build with (default:
 #                  the version pinned below)
+#   copyToContext  What else of the project to copy into each Docker build
+#                  context, for the Dockerfile to copy in beside the binary.
+#                  A list of:
+#                    from  A file or folder, relative to the repository root
+#                    to    Its path in the Docker build context. A folder's
+#                          contents go into a folder of that name.
 #
 # Inputs (environment variables):
 #   PROJECT_NAME                        - Project name (the default binary)
@@ -108,6 +114,35 @@ for pairing in "linux-amd64 ${DOCKER_CONTEXT_SUB_PATH_LINUX_AMD64}" "linux-arm64
     cp "${binaries_dir}/${platform_dir}/${binary}" "${context_dir}/${binary}"
     echo "Copied ${platform_dir}/${binary} to ${context_dir}/"
   done
+  while IFS=$'\t' read -r from to; do
+    [[ -n "${from}" ]] || continue
+    if [[ -z "${to}" ]]; then
+      echo "user-data.${USER_DATA_KEY}.copyToContext: ${from} has no to" >&2
+      exit 1
+    fi
+    # Both stay where they belong: from inside the repository, to inside the
+    # context. A path that starts at the root, or climbs with .., could be
+    # anywhere.
+    for given in "${from}" "${to}"; do
+      case "/${given}/" in
+        //*|*/../*)
+          echo "user-data.${USER_DATA_KEY}.copyToContext: ${given} must be a path within, with no .. in it" >&2
+          exit 1
+          ;;
+      esac
+    done
+    if [[ -d "${from}" ]]; then
+      mkdir -p "${context_dir}/${to}"
+      cp -R "${from}/." "${context_dir}/${to}/"
+    elif [[ -f "${from}" ]]; then
+      mkdir -p "$(dirname "${context_dir}/${to}")"
+      cp "${from}" "${context_dir}/${to}"
+    else
+      echo "There is no ${from} in the repository, which user-data.${USER_DATA_KEY}.copyToContext asks for" >&2
+      exit 1
+    fi
+    echo "Copied ${from} to ${context_dir}/${to}"
+  done < <(yq ".user-data.${USER_DATA_KEY}.copyToContext // [] | .[] | [.from, .to // \"\"] | @tsv" "${FINAL_KPM}")
 done
 
 echo "Rust musl cross build complete"
