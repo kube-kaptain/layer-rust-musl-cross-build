@@ -51,6 +51,9 @@ user-data:
     binaries:
       - my-service
     builderImage: ghcr.io/kube-kaptain/image/image-rust-musl-cross:1.100.0.2
+    copyToContext:
+      - from: src/schemas/my-service/request.json
+        to: schemas/request.json
 ```
 
 | Setting         | Default                       | What it is                                         |
@@ -58,6 +61,29 @@ user-data:
 | `sourceSubPath` | `src/rust`                    | The folder holding `Cargo.toml` and `Cargo.lock`   |
 | `binaries`      | One, named for the project    | The binaries to build and copy into the contexts   |
 | `builderImage`  | The version this layer pins   | The builder to use, to try another Rust version    |
+| `copyToContext` | Nothing                       | What else to copy into the contexts, see below     |
+
+
+## Other Files for the Image
+
+A program often needs files beside it that live elsewhere in the repository.
+`copyToContext` puts them in each platform's Docker build context, where the
+Dockerfile can copy them in as it does the binary:
+
+```dockerfile
+COPY my-service /my-service
+COPY schemas/ /schemas/
+```
+
+Each entry has:
+
+- `from`: a file or folder, relative to the repository root
+- `to`: its path in the Docker build context. A file is copied to exactly
+  that path, so it can be given another name. A folder's contents go into a
+  folder of that name.
+
+Neither may start at the root or have `..` in it. A `from` that is not there
+fails the build.
 
 
 ## Usage
